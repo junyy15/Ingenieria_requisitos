@@ -1,0 +1,24 @@
+@startuml
+skinparam componentStyle rectangle
+
+package "Capa de presentación" {
+  [Portal Web / App Móvil] as UI
+}
+
+package "Capa de lógica" {
+  [Servicio de Citas] as SA
+  [Servicio Clínico] as SB
+}
+
+package "Capa de datos" {
+  database "DB MediConnect" as DB
+}
+
+[Servicio Farmacia] as EXT
+
+UI --> SA : solicita
+UI --> SB : solicita
+SA --> DB : lee / escribe
+SB --> DB : lee / escribe
+SB --> EXT : consume API
+@enduml

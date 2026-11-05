@@ -1,0 +1,44 @@
+@startuml CasosDeUso_MediConnect
+skinparam monochrome false
+skinparam roundcorner 10
+skinparam packageStyle rectangle
+left to right direction
+
+actor "Paciente" as pac
+actor "Médico Especialista" as med
+actor "Personal Recepción" as rec
+actor "Servicio Farmacia" as far <<Sistema Externo>>
+actor "Motor de Notificaciones" as notif <<Servicio>>
+
+rectangle "MediConnect Plus - Núcleo Clínico" {
+    usecase "CU-01: Agendar Cita Médica" as UC1
+    usecase "CU-02: Cancelar / Reprogramar Cita" as UC2
+    usecase "CU-03: Realizar Consulta Médica" as UC3
+    usecase "CU-04: Gestionar Expediente Electrónico" as UC4
+    usecase "CU-05: Emitir Receta Digital" as UC5
+    usecase "CU-06: Validar Alergias de Paciente" as UC6
+    usecase "CU-07: Iniciar Sesión con 2FA" as UC7
+    usecase "CU-08: Reservar Medicamentos" as UC8
+    usecase "CU-09: Despachar a Lista de Espera" as UC9
+}
+
+' Relaciones de Actores
+pac --> UC1
+pac --> UC2
+rec --> UC1
+rec --> UC2
+med --> UC3
+
+' Relaciones Include y Extend
+UC1 ..> UC7 : <<include>>
+UC3 ..> UC7 : <<include>>
+UC3 ..> UC4 : <<include>>
+UC3 ..> UC5 : <<include>>
+
+UC5 ..> UC6 : <<include>>
+UC5 ..> UC8 : <<include>>
+UC8 --> far
+
+UC2 ..> UC9 : <<extend>> : si tiempo límite expiró
+UC1 ..> notif : genera recordatorio
+@enduml
