@@ -1,0 +1,98 @@
+@startuml clases_clinico
+' MediConnect Plus - Modelo de dominio (2/2): expediente, consulta y recetas
+' Tipos para JavaScript / Prisma: Int, String, Boolean, Decimal, Date (solo fecha), DateTime
+skinparam classAttributeIconSize 0
+skinparam class {
+    BackgroundColor White
+    ArrowColor #2B6CB0
+    BorderColor #1A365D
+}
+hide empty methods
+
+enum EstadoReceta {
+    EMITIDA
+    RESERVADA
+    SIN_EXISTENCIA
+}
+class ExpedienteClinico {
+    id: Int <<PK>>
+    pacienteId: Int <<FK, único>>
+    antecedentes: String <<cifrado>>
+    creadoEn: DateTime
+}
+class Alergia {
+    id: Int <<PK>>
+    expedienteId: Int <<FK>>
+    sustancia: String
+    reaccion: String <<cifrado>>
+    severidad: String [LEVE | MODERADA | GRAVE]
+}
+class Consulta {
+    id: Int <<PK>>
+    citaId: Int <<FK, único>>
+    expedienteId: Int <<FK>>
+    medicoId: Int <<FK>>
+    presionArterial: String "120/80" [mmHg]
+    frecuenciaCardiaca: Int [lpm]
+    temperatura: Decimal [°C]
+    pesoKg: Decimal
+    tallaM: Decimal
+    saturacionO2: Int [%]
+    motivoConsulta: String
+    notasEvolucion: String <<cifrado>>
+    iniciadaEn: DateTime
+    finalizadaEn: DateTime?
+}
+class Diagnostico {
+    id: Int <<PK>>
+    consultaId: Int <<FK>>
+    codigoCie11: String <<FK>>
+    observaciones: String?
+}
+class CatalogoCIE11 {
+    codigo: String <<PK>>
+    descripcion: String
+}
+class Medicamento {
+    id: Int <<PK>>
+    nombre: String
+    componenteActivo: String
+    familia: String
+    presentacion: String
+}
+class Receta {
+    id: Int <<PK>>
+    consultaId: Int <<FK, único>>
+    folio: String <<único>> "RX-AAAAMMDD-NNNNN"
+    emitidaEn: DateTime
+    vigenteHasta: Date
+    estado: EstadoReceta
+    codigoReservaFarmacia: String?
+}
+class DetalleReceta {
+    id: Int <<PK>>
+    recetaId: Int <<FK>>
+    medicamentoId: Int <<FK>>
+    dosis: String
+    frecuencia: String
+    duracionDias: Int
+    cantidad: Int
+}
+class Paciente <<ver diagrama de citas>> {
+    id: Int <<PK>>
+}
+class Cita <<ver diagrama de citas>> {
+    id: Int <<PK>>
+}
+
+Paciente "1" *-- "1" ExpedienteClinico : posee
+ExpedienteClinico "1" *-- "0..*" Alergia
+Paciente "1" -- "0..*" Cita : solicita
+Cita "1" -- "0..1" Consulta : deriva en
+ExpedienteClinico "1" -- "0..*" Consulta : historial
+Consulta "1" *-- "1..*" Diagnostico
+Diagnostico "0..*" -- "1" CatalogoCIE11
+Consulta "1" -- "0..1" Receta : genera
+Receta "1" *-- "1..*" DetalleReceta
+DetalleReceta "0..*" -- "1" Medicamento
+@enduml

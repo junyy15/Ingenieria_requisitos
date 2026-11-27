@@ -1,24 +1,43 @@
-@startuml
+@startuml componentes
+' MediConnect Plus - Arquitectura en 3 capas (v2)
 skinparam componentStyle rectangle
 
-package "Capa de presentación" {
-  [Portal Web / App Móvil] as UI
+package "Capa de presentación (frontend/)" {
+  [SPA React + Vite\n(web responsiva)] as UI
 }
 
-package "Capa de lógica" {
-  [Servicio de Citas] as SA
-  [Servicio Clínico] as SB
+package "Capa de lógica (backend/ - Node.js + Express)" {
+  [Módulo Auth\n(login, 2FA, JWT, roles)] as AUTH
+  [Módulo Citas\n(agenda, lista de espera,\nurgencias, videoconsulta)] as CIT
+  [Módulo Clínico\n(expediente, consulta,\nCIE-11, recetas)] as CLI
+  [Módulo Notificaciones\n(recordatorios, job cada 5 min)] as NOT
+  [Módulo Admin\n(usuarios, horarios, sedes)] as ADM
+  [Módulo Auditoría\n(bitácora inmutable)] as AUD
 }
 
 package "Capa de datos" {
-  database "DB MediConnect" as DB
+  database "SQLite (Prisma ORM)" as DB
 }
 
-[Servicio Farmacia] as EXT
+[Farmacia simulada\n(/api/farmacia-simulada)] as FAR
+[Jitsi Meet\n(enlace de video)] as VID
+[Correo / SMS simulado\n(consola + tabla Notificacion)] as MAIL
 
-UI --> SA : solicita
-UI --> SB : solicita
-SA --> DB : lee / escribe
-SB --> DB : lee / escribe
-SB --> EXT : consume API
+UI --> AUTH : HTTP/JSON + JWT
+UI --> CIT : HTTP/JSON
+UI --> CLI : HTTP/JSON
+UI --> ADM : HTTP/JSON
+AUTH --> DB
+CIT --> DB
+CLI --> DB
+NOT --> DB
+ADM --> DB
+AUD --> DB
+AUTH ..> AUD : registra
+CIT ..> AUD : registra
+CLI ..> AUD : registra
+CIT ..> NOT : avisa
+NOT --> MAIL
+CLI --> FAR : reserva medicamentos
+CIT --> VID : genera enlace
 @enduml

@@ -1,0 +1,32 @@
+@startuml secuencia_agendar
+' MediConnect Plus - Secuencia: agendar cita (CU-01, RF-01, RF-07)
+autonumber
+actor Paciente as P
+participant "SPA React" as UI
+participant "API Express\n/api/citas" as API
+database "SQLite" as DB
+participant "Módulo\nNotificaciones" as N
+
+P -> UI : elige especialidad, sede y fecha
+UI -> API : GET /api/medicos/:id/disponibilidad?fecha=
+API -> DB : horarios del médico - citas activas
+DB --> API : bloques libres de 30 min
+API --> UI : 200 [horarios libres] (<= 1.2 s)
+P -> UI : elige horario y modalidad
+UI -> API : POST /api/citas {medicoId, fechaHora, modalidad, motivo}
+API -> DB : BEGIN; ¿horario sigue libre?
+alt horario libre
+  API -> DB : INSERT Cita (AGENDADA) + HistorialCita
+  opt modalidad VIRTUAL
+    API -> API : generar enlaceVideo (Jitsi)
+  end
+  API -> DB : COMMIT + INSERT BitacoraAuditoria
+  API -> N : confirmación de cita
+  API --> UI : 201 {cita}
+  UI --> P : confirmación con sede o enlace (<= 2 s)
+else horario ocupado
+  API -> DB : ROLLBACK
+  API --> UI : 409 HORARIO_OCUPADO
+  UI --> P : aviso y horarios disponibles actualizados
+end
+@enduml

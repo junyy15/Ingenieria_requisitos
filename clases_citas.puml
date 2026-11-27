@@ -1,0 +1,154 @@
+@startuml clases_citas
+' MediConnect Plus - Modelo de dominio (1/2): usuarios, agenda y citas
+' Tipos para JavaScript / Prisma: Int, String, Boolean, Decimal, Date (solo fecha), DateTime
+skinparam classAttributeIconSize 0
+skinparam class {
+    BackgroundColor White
+    ArrowColor #2B6CB0
+    BorderColor #1A365D
+}
+hide empty methods
+
+enum Rol {
+    PACIENTE
+    MEDICO
+    ENFERMERO
+    RECEPCIONISTA
+    ADMIN
+}
+enum EstadoCita {
+    AGENDADA
+    CONFIRMADA
+    EN_ATENCION
+    COMPLETADA
+    CANCELADA
+    NO_ASISTIO
+}
+enum Modalidad {
+    PRESENCIAL
+    VIRTUAL
+}
+enum EstadoEspera {
+    EN_ESPERA
+    ASIGNADO
+    RETIRADO
+}
+class Usuario {
+    id: Int <<PK>>
+    nombreCompleto: String
+    correo: String <<único>>
+    telefono: String
+    passwordHash: String
+    rol: Rol
+    activo: Boolean
+    intentosFallidos: Int
+    bloqueadoHasta: DateTime?
+    avisoPrivacidadAceptado: Boolean
+    creadoEn: DateTime
+}
+class CodigoVerificacion {
+    id: Int <<PK>>
+    usuarioId: Int <<FK>>
+    codigoHash: String
+    expiraEn: DateTime
+    usado: Boolean
+}
+class Paciente {
+    id: Int <<PK>>
+    usuarioId: Int <<FK, único>>
+    curp: String <<único>>
+    fechaNacimiento: Date
+    sexo: String
+    grupoSanguineo: String
+}
+class Medico {
+    id: Int <<PK>>
+    usuarioId: Int <<FK, único>>
+    cedulaProfesional: String <<único>>
+    especialidad: String
+    sedeId: Int <<FK>>
+}
+class Sede {
+    id: Int <<PK>>
+    nombre: String
+    tipo: String [HOSPITAL | CLINICA]
+    direccion: String
+}
+class HorarioMedico {
+    id: Int <<PK>>
+    medicoId: Int <<FK>>
+    diaSemana: Int [1=lunes .. 7=domingo]
+    horaInicio: String "HH:mm"
+    horaFin: String "HH:mm"
+}
+class Cita {
+    id: Int <<PK>>
+    pacienteId: Int <<FK>>
+    medicoId: Int <<FK>>
+    sedeId: Int <<FK>>
+    fechaHora: DateTime
+    duracionMin: Int = 30
+    modalidad: Modalidad
+    estado: EstadoCita
+    motivo: String
+    esUrgencia: Boolean
+    enlaceVideo: String?
+    motivoCancelacion: String?
+    recordatorio1EnviadoEn: DateTime?
+    recordatorio2EnviadoEn: DateTime?
+    confirmadaEn: DateTime?
+    creadoPorId: Int <<FK Usuario>>
+}
+class HistorialCita {
+    id: Int <<PK>>
+    citaId: Int <<FK>>
+    estadoAnterior: EstadoCita?
+    estadoNuevo: EstadoCita
+    fechaHoraAnterior: DateTime?
+    motivo: String?
+    usuarioId: Int? <<FK>>
+    fecha: DateTime
+}
+class ListaEspera {
+    id: Int <<PK>>
+    pacienteId: Int <<FK>>
+    medicoId: Int <<FK>>
+    fechaDesde: Date
+    fechaHasta: Date
+    estado: EstadoEspera
+    citaAsignadaId: Int? <<FK>>
+    creadoEn: DateTime
+}
+class Notificacion {
+    id: Int <<PK>>
+    usuarioId: Int <<FK>>
+    canal: String [CORREO | SMS]
+    asunto: String
+    mensaje: String
+    enviadaEn: DateTime
+}
+class BitacoraAuditoria {
+    id: Int <<PK>>
+    usuarioId: Int? <<FK>>
+    accion: String
+    entidad: String
+    entidadId: String?
+    ip: String
+    fecha: DateTime
+}
+
+Usuario "1" -- "0..1" Paciente
+Usuario "1" -- "0..1" Medico
+Sede "1" -- "0..*" Medico : trabaja en
+Medico "1" *-- "0..*" HorarioMedico
+Paciente "1" -- "0..*" Cita : solicita
+Medico "1" -- "0..*" Cita : atiende
+Sede "1" -- "0..*" Cita : se realiza en
+Cita "1" *-- "1..*" HistorialCita
+Paciente "1" -- "0..*" ListaEspera
+Medico "1" -- "0..*" ListaEspera
+note as N1
+  CodigoVerificacion, Notificacion y BitacoraAuditoria
+  pertenecen a un Usuario mediante usuarioId (FK, 1 Usuario : 0..* registros).
+end note
+@enduml

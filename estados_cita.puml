@@ -1,0 +1,24 @@
+@startuml estados_cita
+' MediConnect Plus - Ciclo de vida de una cita (v2)
+hide empty description
+skinparam state {
+    BackgroundColor White
+    BorderColor #1A365D
+    ArrowColor #2B6CB0
+}
+
+[*] --> AGENDADA : crear cita (Paciente, Recepcionista)\no asignar cupo de lista de espera (Sistema)
+AGENDADA --> CONFIRMADA : confirmar asistencia\n(Paciente, Recepcionista)
+AGENDADA --> AGENDADA : reprogramar\n(nueva fechaHora, recordatorios reiniciados)
+CONFIRMADA --> AGENDADA : reprogramar
+AGENDADA --> CANCELADA : cancelar con motivo (Paciente >= 2 h antes,\nRecepcionista) o RN-01 (Sistema)
+CONFIRMADA --> CANCELADA : cancelar con motivo\n(Paciente >= 2 h antes, Recepcionista)
+AGENDADA --> EN_ATENCION : iniciar consulta (Médico)
+CONFIRMADA --> EN_ATENCION : iniciar consulta (Médico)
+AGENDADA --> NO_ASISTIO : marcar no asistencia\n(Médico, Recepcionista; >= 15 min después)
+CONFIRMADA --> NO_ASISTIO : marcar no asistencia
+EN_ATENCION --> COMPLETADA : finalizar consulta\n(Médico; requiere >= 1 diagnóstico)
+COMPLETADA --> [*]
+CANCELADA --> [*]
+NO_ASISTIO --> [*]
+@enduml

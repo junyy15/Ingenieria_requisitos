@@ -1,0 +1,38 @@
+@startuml secuencia_consulta
+' MediConnect Plus - Secuencia: consulta y receta con validación de alergias (CU-03, CU-05, CU-06, CU-08)
+autonumber
+actor "Médico" as M
+participant "SPA React" as UI
+participant "API Express" as API
+database "SQLite" as DB
+participant "Farmacia\nsimulada" as F
+
+M -> UI : abre la cita del día
+UI -> API : POST /api/citas/:id/consulta
+API -> DB : Cita -> EN_ATENCION; INSERT Consulta; bitácora
+API --> UI : 201 {consulta, expediente, alergias}
+M -> UI : captura signos vitales, notas y diagnósticos CIE-11
+UI -> API : PUT /api/consultas/:id
+API -> DB : UPDATE Consulta (notas cifradas) + Diagnosticos
+M -> UI : agrega medicamentos a la receta
+UI -> API : POST /api/consultas/:id/receta {detalles[]}
+API -> DB : alergias del expediente vs componenteActivo / familia
+alt hay coincidencia (RN-02)
+  API --> UI : 409 ALERGIA_CONTRAINDICADA {medicamento, alergia}
+  UI --> M : alerta crítica (<= 1 s); botón Emitir bloqueado
+else sin coincidencias
+  API -> DB : INSERT Receta (folio, EMITIDA) + DetalleReceta
+  API -> F : POST /api/farmacia-simulada/reservas {folio, items}
+  alt hay existencia
+    F --> API : {codigoReserva, RESERVADA}
+  else sin existencia o error
+    F --> API : {SIN_EXISTENCIA}
+  end
+  API -> DB : UPDATE Receta.estado; bitácora
+  API --> UI : 201 {receta, qr}
+end
+M -> UI : finalizar consulta
+UI -> API : POST /api/consultas/:id/finalizar
+API -> DB : ¿>= 1 diagnóstico? Cita -> COMPLETADA
+API --> UI : 200
+@enduml
